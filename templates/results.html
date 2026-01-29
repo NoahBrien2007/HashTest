@@ -1,80 +1,272 @@
 <!DOCTYPE html>
-<html lang="en" data-theme="light"> <!-- Match theme with index.html -->
+<html lang="en" data-theme="dark">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>MTG Detection Results</title>
-    <!-- Pico.css CDN Link -->
+    <title>Detection Results</title>
+    <!-- Pico.css for layout -->
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@picocss/pico@2/css/pico.min.css" />
-     <!-- Custom Styles -->
+    <!-- jQuery (Required for the 3D tilt logic) -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jquery/3.7.1/jquery.min.js"></script>
+
     <style>
+        :root {
+            --color1: rgb(0, 231, 255);
+            --color2: rgb(255, 0, 231);
+            --card-aspect-ratio: 0.718;
+        }
+
         body {
+            background-color: #333844;
+            color: white;
             padding-top: 2rem;
-            padding-bottom: 2rem;
-        }
-        main.container {
-            max-width: 1100px; /* Wider container for side-by-side images */
-        }
-         h1 {
             text-align: center;
+            overflow-x: hidden;
+        }
+
+        main.container {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        .actions {
+            margin-top: 2rem;
             margin-bottom: 2rem;
         }
-        /* Use Pico's grid for layout */
-        .grid > article {
-             padding: 1rem; /* Add padding inside the articles */
-             text-align: center;
+
+        /* --- 3D Card CSS --- */
+        .card {
+            width: 71.5vw;
+            height: 100vw;
+            position: relative;
+            overflow: hidden;
+            margin: 20px;
+            z-index: 10;
+            touch-action: none;
+            isolation: isolate;
+            border-radius: 5% / 3.5%;
+            background-image: var(--front);
+            background-size: cover;
+            background-repeat: no-repeat;
+            background-position: 50% 50%;
+            transform-origin: center;
+            box-shadow:
+                -5px -5px 5px -5px var(--color1),
+                5px 5px 5px -5px var(--color2),
+                -7px -7px 10px -5px transparent,
+                7px 7px 10px -5px transparent,
+                0 0 5px 0px rgba(255,255,255,0),
+                0 55px 35px -20px rgba(0, 0, 0, 0.5);
+            transition: transform 0.5s ease, box-shadow 0.2s ease;
+            will-change: transform, filter;
+            background-color: #040712;
         }
-        .grid img {
-            max-width: 100%;
+
+        @media screen and (min-width: 600px) {
+            .card {
+                width: clamp(300px, 40vh, 400px);
+                height: clamp(420px, 56vh, 560px);
+            }
+        }
+
+        .card:hover {
+            box-shadow:
+                -20px -20px 30px -25px var(--color1),
+                20px 20px 30px -25px var(--color2),
+                -7px -7px 10px -5px var(--color1),
+                7px 7px 10px -5px var(--color2),
+                0 0 13px 4px rgba(255,255,255,0.3),
+                0 55px 35px -20px rgba(0, 0, 0, 0.5);
+        }
+
+        /* Holo Layers */
+        .card:before, .card:after {
+            content: ""; position: absolute; left: 0; right: 0; bottom: 0; top: 0;
+            background-repeat: no-repeat; opacity: .5; mix-blend-mode: color-dodge;
+            transition: all .33s ease;
+        }
+        .card:before {
+            background-position: 50% 50%; background-size: 300% 300%;
+            background-image: linear-gradient(115deg, transparent 0%, var(--color1) 25%, transparent 47%, transparent 53%, var(--color2) 75%, transparent 100%);
+            opacity: .5; filter: brightness(.5) contrast(1); z-index: 1;
+        }
+        .card:after {
+            opacity: 1;
+            background-image: url("https://assets.codepen.io/13471/sparkles.gif"), url(https://assets.codepen.io/13471/holo.png), linear-gradient(125deg, #ff008450 15%, #fca40040 30%, #ffff0030 40%, #00ff8a20 60%, #00cfff40 70%, #cc4cfa50 85%);
+            background-position: 50% 50%; background-size: 160%; background-blend-mode: overlay; z-index: 2;
+            filter: brightness(1) contrast(1); transition: all .33s ease; mix-blend-mode: color-dodge; opacity: .75;
+        }
+        .card.active:after, .card:hover:after { filter: brightness(1) contrast(1); opacity: 1; }
+        .card.active, .card:hover { animation: none; transition: box-shadow 0.1s ease-out; }
+        .card.active:before, .card:hover:before {
+            animation: none; background-image: linear-gradient(110deg, transparent 25%, var(--color1) 48%, var(--color2) 52%, transparent 75%);
+            background-position: 50% 50%; background-size: 250% 250%; opacity: .88; filter: brightness(.66) contrast(1.33); transition: none;
+        }
+        .card.animated { transition: none; animation: holoCard 12s ease 0s 1; }
+        .card.animated:before { transition: none; animation: holoGradient 12s ease 0s 1; }
+        .card.animated:after { transition: none; animation: holoSparkle 12s ease 0s 1; }
+
+        @keyframes holoSparkle {
+            0%, 100% { opacity: .75; background-position: 50% 50%; filter: brightness(1.2) contrast(1.25); }
+            5%, 8% { opacity: 1; background-position: 40% 40%; filter: brightness(.8) contrast(1.2); }
+            13%, 16% { opacity: .5; background-position: 50% 50%; filter: brightness(1.2) contrast(.8); }
+            35%, 38% { opacity: 1; background-position: 60% 60%; filter: brightness(1) contrast(1); }
+            55% { opacity: .33; background-position: 45% 45%; filter: brightness(1.2) contrast(1.25); }
+        }
+        @keyframes holoGradient {
+            0%, 100% { opacity: 0.5; background-position: 50% 50%; filter: brightness(.5) contrast(1); }
+            5%, 9% { background-position: 100% 100%; opacity: 1; filter: brightness(.75) contrast(1.25); }
+            13%, 17% { background-position: 0% 0%; opacity: .88; }
+            35%, 39% { background-position: 100% 100%; opacity: 1; filter: brightness(.5) contrast(1); }
+            55% { background-position: 0% 0%; opacity: 1; filter: brightness(.75) contrast(1.25); }
+        }
+        @keyframes holoCard {
+            0%, 100% { transform: rotateZ(0deg) rotateX(0deg) rotateY(0deg); }
+            5%, 8% { transform: rotateZ(0deg) rotateX(6deg) rotateY(-20deg); }
+            13%, 16% { transform: rotateZ(0deg) rotateX(-9deg) rotateY(32deg); }
+            35%, 38% { transform: rotateZ(3deg) rotateX(12deg) rotateY(20deg); }
+            55% { transform: rotateZ(-3deg) rotateX(-12deg) rotateY(-27deg); }
+        }
+
+        .hover-styles { display: none; }
+
+        /* Debug Grid Styles */
+        .debug-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 1rem;
+            margin-top: 1rem;
+            text-align: left;
+        }
+        .debug-item {
+            background: #222;
+            padding: 0.5rem;
+            border-radius: 8px;
+        }
+        .debug-item img {
+            width: 100%;
             height: auto;
-            max-height: 70vh; /* Limit image height */
-            display: block;
-            margin: 1rem auto; /* Center images and add space */
-            border: 1px solid var(--pico-card-border-color);
-            border-radius: var(--pico-border-radius);
-            box-shadow: var(--pico-card-box-shadow);
+            border-radius: 4px;
         }
-        h2 {
-             margin-bottom: 0.5rem; /* Space below image titles */
-        }
-        footer {
-            text-align: center;
-            margin-top: 3rem;
+        .debug-item h6 {
+            margin-top: 0.5rem;
+            margin-bottom: 0;
+            color: var(--pico-primary);
         }
     </style>
 </head>
 <body>
+
     <main class="container">
-        <h1>Detection Results</h1>
+        <header>
+            <h1>Analysis Complete</h1>
+            <p>Hover over the card to see the holographic effect.</p>
+        </header>
 
-        <!-- Pico Grid for side-by-side layout -->
-        <div class="grid">
-            <!-- Column 1: Original Image -->
-            <article>
-                <h2>Original Image</h2>
-                {% if original_image_b64 %}
-                    <img src="data:image/png;base64,{{ original_image_b64 }}" alt="Original Uploaded Image">
-                {% else %}
-                    <p>Could not display original image.</p>
-                {% endif %}
-            </article>
+        <!-- The 3D Card Wrapper -->
+        <div class="three-d-wrapper">
+            <!--
+               Logic:
+               1. If we have a 'warped' (cropped) card image, show that.
+               2. Fallback to annotated image.
+               3. Fallback to original image.
+            -->
+            {% set show_img = warped_image_b64 if warped_image_b64 else (result_image_b64 if result_image_b64 else original_image_b64) %}
 
-            <!-- Column 2: Detected Cards -->
-            <article>
-                <h2>Detected Cards</h2>
-                 {% if result_image_b64 %}
-                    <img src="data:image/png;base64,{{ result_image_b64 }}" alt="Image with Detected Cards">
-                {% else %}
-                    <p>Could not generate result image or no cards detected.</p>
-                {% endif %}
-            </article>
-        </div> <!-- ./grid -->
+            <div class="card animated" style="--front: url('data:image/jpeg;base64,{{ show_img }}');"></div>
+        </div>
+        <style class="hover"></style>
 
-        <footer>
-            <!-- Style link as a secondary button -->
-            <a href="/" role="button" class="secondary outline">Upload Another Image</a>
-        </footer>
+        <div class="actions">
+            <a href="/" role="button" class="contrast">Scan Another Card</a>
+        </div>
 
-    </main> <!-- ./container -->
+        <!-- Debugging / Steps View -->
+        <details open>
+            <summary>Processing Steps & Debug</summary>
+
+            <!-- Standard Views -->
+            <div class="grid">
+                <div>
+                    <h5>Original</h5>
+                    <img src="data:image/jpeg;base64,{{ original_image_b64 }}" style="max-width: 100%;">
+                </div>
+                <div>
+                    <h5>Final Annotation</h5>
+                    <img src="data:image/jpeg;base64,{{ result_image_b64 }}" style="max-width: 100%;">
+                </div>
+            </div>
+
+            <!-- Algorithm Steps -->
+            {% if debug_images %}
+            <hr>
+            <h5>Internal Segmentation Pipeline</h5>
+            <div class="debug-grid">
+                {% for item in debug_images %}
+                <div class="debug-item">
+                    <h6>{{ item.title }}</h6>
+                    <img src="data:image/png;base64,{{ item.img }}" loading="lazy">
+                </div>
+                {% endfor %}
+            </div>
+            {% else %}
+            <p>No debug steps available.</p>
+            {% endif %}
+        </details>
+
+    </main>
+
+    <!-- JavaScript for 3D Tilt Logic -->
+    <script>
+        var x;
+        var $cards = $(".card");
+        var $style = $(".hover");
+
+        $cards
+        .on("mousemove touchmove", function(e) {
+            var pos = [e.offsetX,e.offsetY];
+            e.preventDefault();
+            if ( e.type === "touchmove" ) {
+                pos = [ e.touches[0].clientX, e.touches[0].clientY ];
+            }
+            var $card = $(this);
+            var l = pos[0];
+            var t = pos[1];
+            var h = $card.height();
+            var w = $card.width();
+            var px = Math.abs(Math.floor(100 / w * l)-100);
+            var py = Math.abs(Math.floor(100 / h * t)-100);
+            var pa = (50-px)+(50-py);
+            var lp = (50+(px - 50)/1.5);
+            var tp = (50+(py - 50)/1.5);
+            var px_spark = (50+(px - 50)/7);
+            var py_spark = (50+(py - 50)/7);
+            var p_opc = 20+(Math.abs(pa)*1.5);
+            var ty = ((tp - 50)/2) * -1;
+            var tx = ((lp - 50)/1.5) * .5;
+            var grad_pos = `background-position: ${lp}% ${tp}%;`
+            var sprk_pos = `background-position: ${px_spark}% ${py_spark}%;`
+            var opc = `opacity: ${p_opc/100};`
+            var tf = `transform: rotateX(${ty}deg) rotateY(${tx}deg)`
+            var style = `
+                .card:hover:before { ${grad_pos} }
+                .card:hover:after { ${sprk_pos} ${opc} }
+            `
+            $cards.removeClass("active");
+            $card.removeClass("animated");
+            $card.attr( "style", `--front: url('data:image/jpeg;base64,{{ show_img }}'); ` + tf );
+            $style.html(style);
+            if ( e.type === "touchmove" ) { return false; }
+            clearTimeout(x);
+        }).on("mouseout touchend touchcancel", function() {
+            var $card = $(this);
+            $style.html("");
+            $card.attr( "style", "--front: url('data:image/jpeg;base64,{{ show_img }}');" );
+            x = setTimeout(function() {
+                $card.addClass("animated");
+            }, 2500);
+        });
+    </script>
 </body>
 </html>
